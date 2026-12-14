@@ -518,6 +518,29 @@ table.ht .x{color:var(--muted);text-align:center;width:16px}
 #pv{padding:8px 18px}
 #pv b{font-size:16px}
 #game.narrow #score,#game.narrow #hbox{border-radius:18px}
+#hud>*{flex-shrink:0}
+#mp{padding:8px 10px;font-size:12px;overflow:auto;min-height:0;flex-shrink:1}
+#game.mp:not(.narrow) #blind .bd{display:none}
+#game.mp:not(.narrow) .brand{font-size:21px;padding:0 4px}
+#game.mp:not(.narrow) #hud{gap:9px}
+.mpr{padding:3px 6px}
+#game.narrow #mp{grid-column:1/-1}
+.mph{display:flex;justify-content:space-between;font-weight:700;color:var(--muted);font-size:11px;margin:0 2px 4px}
+.mpr{display:grid;grid-template-columns:20px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:5px 6px;border-radius:9px}
+.mpr b{font:800 13px var(--fd);text-align:center}
+.mpr .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mpr .wh{color:var(--muted);white-space:nowrap}
+.mpr .bs{font:700 12px var(--fd);color:var(--money)}
+.mpr.me{background:#eaf1ff}
+.mpr.s-out .nm,.mpr.s-left .nm{text-decoration:line-through;opacity:.6}
+.mpr.s-won .wh{color:var(--good);font-weight:700}
+.mpr.lob{font-size:14px;padding:9px 10px;background:#f4f8fb;margin-top:6px}.mpr.lob.me{background:#eaf1ff}
+.mpcols{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:6px}
+#game.narrow .mpcols{grid-template-columns:1fr}
+.mpcol{background:#f4f8fb;border-radius:16px;padding:4px 16px 16px}
+.mpcol .seg{flex-wrap:wrap;background:#e6edf3}
+.linkbox.plain{text-transform:none;margin:4px 0 6px}
+#mpCodeIn{font:800 24px ui-monospace,monospace;letter-spacing:.25em;text-align:center}
 </style>
 </head>
 <body>
@@ -551,6 +574,7 @@ table.ht .x{color:var(--muted);text-align:center;width:16px}
       <div class="panel ct m"><span class="lbl">Money</span><b class="n" id="cMoney">$4</b></div>
       <div class="panel ct"><span class="lbl">Ante</span><b class="n" id="cAnte">1 / 8</b><span class="segs" id="pA"></span></div>
     </div>
+    <div class="panel" id="mp" hidden></div>
     <div class="grow"></div>
   </aside>
 

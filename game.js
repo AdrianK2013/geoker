@@ -653,6 +653,7 @@ function renderStats() {
   $('#cMoney').textContent = '$' + run.money;
   $('#cAnte').textContent = run.ante > 8 ? `${run.ante} ∞` : `${run.ante} / 8`;
   $('#dLeft').textContent = round ? round.discards : 0;
+  mpTick();
   const left = round ? Math.max(0, round.target - round.score) : 0;
   $('#rNeed').textContent = !round ? '' : left ? `${fmt(left)} to go` : 'Target reached';
   $('#rNeed').classList.toggle('ok', !!round && !left);
@@ -981,7 +982,7 @@ function winRound() {
   round = null;
   renderHand();
   const won = wasBoss && run.ante === 9 && !run.endless;
-  if (won) recordEnd(true);
+  if (won) { recordEnd(true); if (run.mp) mpFinish('won'); }
   genShop();
   save({ inShop: true });
   showCashout(lines, total, won);
@@ -990,12 +991,13 @@ function loseRun() {
   sfx.lose();
   recordEnd(false);
   const r = run;
+  if (r.mp) mpFinish('out');
   store.del('save');
   const bid = bossId();
   window._share = shareText(r, false);
   const v = r.rival ? rivalVerdict(r) : null;
   showGen(`<h2>${v ? (v.win ? '⚔️ Challenge won!' : 'The map wins this time') : 'The map wins this time'}</h2>
-    <div class="sub">You fell at <b>Ante ${r.ante} · ${bid ? BOSS[bid].name : BLINDS[round.blind].name}</b>, scoring ${fmt(round.score)} of ${fmt(round.target)}.${v ? ' ' + v.txt : ''}</div>
+    <div class="sub">You fell at <b>Ante ${r.ante} · ${bid ? BOSS[bid].name : BLINDS[round.blind].name}</b>, scoring ${fmt(round.score)} of ${fmt(round.target)}.${v ? ' ' + v.txt : ''}${r.mp && ROOM.on && ROOM.players.some(p => p.status === 'playing') ? ' Other players are still going. Final standings appear when everyone has finished.' : ''}</div>
     ${runSummary(r)}
     <div class="btns" style="margin-top:18px">
       <button class="btn gold" id="gAgain">New ${DECKS[r.deck].name} run</button>
@@ -1345,6 +1347,7 @@ function showTitle() {
       ${saved ? `<button class="btn gold" id="tCont">Continue run · ante ${saved.run.ante}</button>` : ''}
       <button class="btn ${saved ? 'white' : 'gold'}" id="tNew">New run</button>
       <button class="btn white" id="tDaily">Daily Expedition${dailyDone ? ' ✓' : ''}</button>
+      <button class="btn white" id="tMP">Multiplayer</button>
       ${store.get('last', null) ? '<button class="btn white" id="tChal" title="Get a code for your last run">⚔️ Challenge a friend</button>' : ''}
     </div>
     <div class="tlinks">
@@ -1360,13 +1363,14 @@ function showTitle() {
   });
   $('#tNew').onclick = () => confirmAbandon(saved, () => { store.del('save'); newRun(titleDeck); if (!store.get('seenHow', false)) showHow(); });
   if (saved) $('#tCont').onclick = () => {
-    run = saved.run; round = saved.round; enterRun();
+    run = saved.run; round = saved.round; if (run.mp && !(ROOM.on && ROOM.started)) run.mp = false; enterRun();
     if (round) { renderAll(); frame(true); }
     else if (saved.inShop && run.shop) renderShop();
     else showBlindIntro();
   };
   $('#tDaily').onclick = () => confirmAbandon(saved, () => { store.del('save'); newRun(dailyDeck, 'DAILY-' + today, true); });
   $('#tHow').onclick = () => showHow();
+  $('#tMP').onclick = () => showMP();
   if ($('#tChal')) $('#tChal').onclick = () => copyChallenge(store.get('last'));
   $('#tPass').onclick = () => showPassport();
   $('#tAch').onclick = () => showAch();
@@ -1474,6 +1478,162 @@ function showSettings() {
   }
   $('#sOk').onclick = closeGen;
 }
+
+// ===================== multiplayer rooms (peer-to-peer, host is the hub) =====================
+const ROOM = { on: false, host: false, code: '', id: '', name: '', players: [], started: false, status: 'lobby', deck: 'europe', t: null, shown: false, last: '', closed: false };
+const mpCode = () => Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('');
+function loadPeer() {
+  return new Promise((res, rej) => {
+    if (window.Peer || window.__MPMOCK) return res();
+    const s = document.createElement('script'); s.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+    s.onload = () => res(); s.onerror = () => rej(new Error('load')); document.head.appendChild(s);
+  });
+}
+function mpHost(code, h) {
+  if (window.__MPMOCK) {
+    const ch = new BroadcastChannel('geoker-' + code);
+    ch.onmessage = e => { const m = e.data; if (m.to !== 'host') return; if (m.data.t === 'bye') h.leave(m.from); else h.msg(m.from, m.data); };
+    setTimeout(h.ready, 0);
+    return { send: (to, d) => ch.postMessage({ to, from: 'host', data: d }), all: d => ch.postMessage({ to: 'all', from: 'host', data: d }), close: () => ch.close() };
+  }
+  const peer = new Peer('geoker-room-' + code), conns = {};
+  peer.on('open', h.ready);
+  peer.on('error', e => h.error(e.type === 'unavailable-id' ? 'taken' : e.type));
+  peer.on('connection', c => { c.on('open', () => { conns[c.peer] = c; }); c.on('data', d => h.msg(c.peer, d)); c.on('close', () => { delete conns[c.peer]; h.leave(c.peer); }); });
+  return { send: (to, d) => conns[to] && conns[to].open && conns[to].send(d), all: d => Object.values(conns).forEach(c => c.open && c.send(d)), close: () => peer.destroy() };
+}
+function mpClient(code, h) {
+  if (window.__MPMOCK) {
+    const id = 'c' + Math.random().toString(36).slice(2, 8), ch = new BroadcastChannel('geoker-' + code);
+    ch.onmessage = e => { const m = e.data; if (m.from === 'host' && (m.to === id || m.to === 'all')) h.msg(m.data); };
+    setTimeout(() => h.ready(id), 0);
+    return { send: d => ch.postMessage({ to: 'host', from: id, data: d }), close: () => { ch.postMessage({ to: 'host', from: id, data: { t: 'bye' } }); ch.close(); } };
+  }
+  const peer = new Peer(); let conn = null;
+  peer.on('open', id => { conn = peer.connect('geoker-room-' + code, { reliable: true }); conn.on('open', () => h.ready(id)); conn.on('data', h.msg); conn.on('close', h.closed); });
+  peer.on('error', e => h.error(e.type));
+  return { send: d => conn && conn.open && conn.send(d), close: () => peer.destroy() };
+}
+function mpClose() { if (ROOM.t) { try { ROOM.t.close(); } catch (e) {} } Object.assign(ROOM, { on: false, t: null, started: false, players: [], shown: false, last: '', closed: false }); mpRender(); }
+function mpFail(type) {
+  const was = ROOM.started;
+  if (was) { toast('Lost connection to the room'); ROOM.closed = true; mpRender(); return; }
+  mpClose();
+  showMP(type === 'peer-unavailable' ? 'No room found with that code. Check it with the host.' : type === 'load' || type === 'network' || type === 'server-error' || type === 'socket-error' || type === 'socket-closed' ? 'Couldn’t reach the multiplayer service. Check your connection and try again.' : 'Multiplayer couldn’t start here (' + type + '). It works on the live site.');
+}
+function mpSync() { if (ROOM.host && ROOM.t) ROOM.t.all({ t: 'room', players: ROOM.players, started: ROOM.started, deck: ROOM.deck }); mpRender(); }
+function mpCreate(name, deck) {
+  mpClose();
+  Object.assign(ROOM, { on: true, host: true, code: mpCode(), id: 'host', name, deck, players: [{ id: 'host', name, status: 'lobby', ante: 1, blind: 0, best: 0 }], status: 'lobby' });
+  ROOM.t = mpHost(ROOM.code, {
+    ready: () => showLobby(),
+    error: t => (t === 'taken' ? mpCreate(name, deck) : mpFail(t)),
+    msg: (from, d) => {
+      if (d.t === 'join') {
+        if (ROOM.started) return ROOM.t.send(from, { t: 'no', why: 'That game has already started.' });
+        if (ROOM.players.length >= 5) return ROOM.t.send(from, { t: 'no', why: 'That room is full (5 players).' });
+        if (!ROOM.players.find(p => p.id === from)) ROOM.players.push({ id: from, name: String(d.name || 'Player').slice(0, 14), status: 'lobby', ante: 1, blind: 0, best: 0 });
+        mpSync();
+      } else if (d.t === 'upd' && d.p) {
+        const p = ROOM.players.find(p => p.id === from); if (!p) return;
+        Object.assign(p, { ante: +d.p.ante || 1, blind: Math.min(2, +d.p.blind || 0), best: +d.p.best || 0, status: ['playing', 'out', 'won'].includes(d.p.status) ? d.p.status : p.status });
+        mpSync();
+      }
+    },
+    leave: id => { const p = ROOM.players.find(p => p.id === id); if (!p) return; if (ROOM.started) { if (p.status === 'playing') p.status = 'left'; } else ROOM.players = ROOM.players.filter(x => x !== p); mpSync(); },
+  });
+}
+function mpJoin(name, code) {
+  mpClose();
+  Object.assign(ROOM, { on: true, host: false, code, name, status: 'lobby' });
+  let got = false;
+  ROOM.t = mpClient(code, {
+    ready: id => { ROOM.id = id; ROOM.t.send({ t: 'join', name }); setTimeout(() => { if (!got && ROOM.on && ROOM.code === code && !ROOM.started) mpFail('peer-unavailable'); }, 8000); },
+    msg: d => {
+      if (d.t === 'room') { got = true; ROOM.players = d.players; ROOM.deck = d.deck; if (!ROOM.started && !d.started && d.players.some(p => p.id === ROOM.id)) showLobby(); mpRender(); }
+      else if (d.t === 'start') { got = true; mpBegin(d.seed, d.deck); }
+      else if (d.t === 'no') { got = true; mpClose(); showMP(d.why); }
+    },
+    closed: () => { if (!ROOM.on) return; if (!ROOM.started) { mpClose(); return showMP('The host closed the room.'); } toast('The host left. The room is closed.'); ROOM.closed = true; mpRender(); },
+    error: t => mpFail(t),
+  });
+}
+function mpBegin(seed, deck) {
+  ROOM.started = true; ROOM.status = 'playing'; ROOM.shown = false; ROOM.last = '';
+  ROOM.players.forEach(p => { if (p.status === 'lobby') p.status = 'playing'; });
+  store.del('save'); hideAllOv();
+  newRun(deck, seed); run.mp = true; save();
+  mpRender();
+}
+function mpStart() {
+  if (!ROOM.host || ROOM.players.length < 2) return;
+  ROOM.players.forEach(p => (p.status = 'playing'));
+  const seed = 'MP' + Math.random().toString(36).slice(2, 8).toUpperCase();
+  ROOM.t.all({ t: 'start', seed, deck: ROOM.deck });
+  mpBegin(seed, ROOM.deck); mpSync();
+}
+// called whenever the board updates: tell the room where I am
+function mpTick() {
+  if (!run || !run.mp || !ROOM.on || !ROOM.started) return;
+  const p = { ante: run.ante, blind: round ? round.blind : run.blind, best: run.best.score, status: ROOM.status };
+  const s = JSON.stringify(p); if (s === ROOM.last) return; ROOM.last = s;
+  if (ROOM.host) { Object.assign(ROOM.players.find(x => x.id === 'host'), p); mpSync(); } else if (ROOM.t) ROOM.t.send({ t: 'upd', p });
+}
+function mpFinish(status) { if (!ROOM.on || !ROOM.started) return; ROOM.status = status; mpTick(); }
+const mpRank = () => ROOM.players.slice().sort((a, b) => (b.status === 'won') - (a.status === 'won') || (b.ante * 3 + b.blind) - (a.ante * 3 + a.blind) || b.best - a.best);
+const mpWhere = p => p.status === 'won' ? 'Beat all 8 antes' : p.status === 'out' ? `Out at ante ${p.ante}` : p.status === 'left' ? `Left at ante ${p.ante}` : `Ante ${p.ante} · ${BLINDS[p.blind].lab}`;
+function mpRender() {
+  const box = $('#mp'); if (!box) return;
+  G.classList.toggle('mp', ROOM.on && ROOM.started);
+  if (ROOM.on && !ROOM.started && ROOM.host && $('#lobby')) showLobby();
+  if (!ROOM.on || !ROOM.started) { box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = `<div class="mph"><span>Room ${esc(ROOM.code)}</span><span>${ROOM.closed ? 'closed' : ROOM.players.filter(p => p.status === 'playing').length + ' playing'}</span></div>` +
+    mpRank().map((p, i) => `<div class="mpr ${p.id === ROOM.id ? 'me' : ''} s-${p.status}"><b>${i + 1}</b><span class="nm">${esc(p.name)}${p.id === ROOM.id ? ' (you)' : ''}</span><span class="wh">${mpWhere(p)}</span><span class="bs">${fmt(p.best)}</span></div>`).join('');
+  if (ROOM.players.length && ROOM.players.every(p => ['out', 'won', 'left'].includes(p.status)) && !ROOM.shown) { ROOM.shown = true; setTimeout(showMPResults, 900); }
+}
+function showMP(err) {
+  const name = store.get('mpName', '');
+  const decks = Object.keys(DECKS).filter(deckUnlocked);
+  let deck = decks.includes(titleDeck) ? titleDeck : 'europe';
+  showGen(`<h2>Multiplayer</h2><div class="sub">2 to 5 players. Everyone starts with the same deck and the same cards. Whoever gets furthest wins.</div>
+    ${err ? `<div class="ecErr" style="margin-bottom:10px">${esc(err)}</div>` : ''}
+    <label class="lbl">Your name</label><input class="linkbox plain" id="mpName" maxlength="14" placeholder="Name" value="${esc(name)}" autocomplete="off">
+    <div class="mpcols">
+      <div class="mpcol"><h3>Host a room</h3><div class="seg" id="mpDecks">${decks.map(k => `<button data-k="${k}" class="${k === deck ? 'on' : ''}">${DECKS[k].name}</button>`).join('')}</div>
+        <button class="btn gold" id="mpCreate" style="margin-top:12px">Create room</button></div>
+      <div class="mpcol"><h3>Join a room</h3><input class="linkbox" id="mpCodeIn" maxlength="5" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button class="btn white" id="mpJoin" style="margin-top:12px">Join</button></div>
+    </div>
+    <div class="credits">Starting a multiplayer game replaces any saved solo run. Players connect directly to the host, so the host needs to keep the game open.</div>
+    <div class="btns" style="margin-top:14px"><button class="btn ghost" id="mpX">Close</button></div>`);
+  const nm = () => { const v = $('#mpName').value.trim().slice(0, 14) || 'Player'; store.set('mpName', v); return v; };
+  $('#gen').querySelectorAll('input').forEach(i => (i.onkeydown = e => e.stopPropagation()));
+  $('#mpDecks').querySelectorAll('button').forEach(b => (b.onclick = () => { deck = b.dataset.k; $('#mpDecks').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }));
+  const go = fn => { const n = nm(); showGen('<h2>Connecting…</h2><div class="sub">Setting up the room.</div>', false); loadPeer().then(() => fn(n), () => mpFail('load')); };
+  $('#mpCreate').onclick = () => go(n => mpCreate(n, deck));
+  $('#mpJoin').onclick = () => { const c = $('#mpCodeIn').value.trim().toUpperCase(); if (!/^[A-Z]{5}$/.test(c)) return showMP('Room codes are 5 letters.'); go(n => mpJoin(n, c)); };
+  $('#mpX').onclick = closeGen;
+}
+function showLobby() {
+  const n = ROOM.players.length;
+  showGen(`<div id="lobby"><h2>Room code</h2><div class="codebox">${esc(ROOM.code)}</div>
+    <div class="sub" style="margin-top:10px">Share this code. ${DECKS[ROOM.deck].name} deck · ${n} of 5 players.</div>
+    ${ROOM.players.map(p => `<div class="mpr lob ${p.id === ROOM.id ? 'me' : ''}"><b>${p.id === 'host' ? '★' : '•'}</b><span class="nm">${esc(p.name)}${p.id === ROOM.id ? ' (you)' : ''}</span><span class="wh">${p.id === 'host' ? 'Host' : 'Joined'}</span></div>`).join('')}
+    <div class="btns" style="margin-top:16px">${ROOM.host ? `<button class="btn gold" id="lbGo" ${n < 2 ? 'disabled' : ''}>${n < 2 ? 'Waiting for players…' : 'Start game'}</button>` : '<span class="sub" style="margin:0">Waiting for the host to start…</span>'}<button class="btn ghost" id="lbX">Leave room</button></div></div>`, false);
+  if (ROOM.host) $('#lbGo').onclick = mpStart;
+  $('#lbX').onclick = () => { mpClose(); closeGen(); };
+}
+function showMPResults() {
+  const r = mpRank(), me = r.findIndex(p => p.id === ROOM.id);
+  if (me === 0) confetti();
+  showGen(`<h2>${me === 0 ? '🏆 You won the room!' : `${esc(r[0].name)} wins the room`}</h2><div class="sub">Room ${esc(ROOM.code)} · final standings</div>
+    ${r.map((p, i) => `<div class="mpr lob ${p.id === ROOM.id ? 'me' : ''}"><b>${['🥇', '🥈', '🥉'][i] || i + 1}</b><span class="nm">${esc(p.name)}${p.id === ROOM.id ? ' (you)' : ''}</span><span class="wh">${mpWhere(p)}</span><span class="bs">best ${fmt(p.best)}</span></div>`).join('')}
+    <div class="btns" style="margin-top:16px"><button class="btn gold" id="mrMenu">Main menu</button><button class="btn white" id="mrX">Close</button></div>`, false);
+  $('#mrMenu').onclick = () => { mpClose(); store.del('save'); showTitle(); };
+  $('#mrX').onclick = closeGen;
+}
+window.addEventListener('pagehide', () => { if (ROOM.t) { try { ROOM.t.close(); } catch (e) {} } });
 
 // ===================== wiring =====================
 function askHome() {
