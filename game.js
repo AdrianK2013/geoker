@@ -1481,6 +1481,21 @@ function showSettings() {
 
 // ===================== multiplayer rooms (peer-to-peer, host is the hub) =====================
 const ROOM = { on: false, host: false, code: '', id: '', name: '', players: [], started: false, status: 'lobby', deck: 'europe', t: null, shown: false, last: '', closed: false };
+// ---------- player-name filter ----------
+const NAME_SUB = ['fuck', 'fuk', 'fck', 'shit', 'bitch', 'cunt', 'nigg', 'niga', 'fag', 'whore', 'slut', 'dick', 'penis', 'vagina', 'pussy', 'porn', 'nazi', 'hitler', 'kkk', 'retard', 'pedo', 'boob', 'asshole', 'bastard', 'wank', 'twat', 'jizz', 'dildo', 'horny', 'molest', 'rapist', 'chink', 'spic', 'kike', 'tranny', 'blowjob', 'handjob', 'cock', 'sexy', 'nude', 'naked', 'killyourself', 'suicide'];
+const NAME_TOK = ['ass', 'arse', 'cum', 'sex', 'tit', 'tits', 'anal', 'rape', 'hoe', 'kys', 'fu', 'stfu', 'wtf', 'milf', 'thot', 'damn', 'hell', 'piss', 'crap', 'butt', 'poop'];
+const NAME_OK = ['hancock', 'peacock', 'cockburn', 'babcock', 'dickens', 'dickson', 'dickinson', 'scunthorpe'];
+const nameRx = w => w.split('').map((ch, i, a) => (a[i - 1] === ch ? '' : ch + '+' + (a[i + 1] === ch ? ch + '+' : ''))).join('');
+const NAME_SUB_RX = new RegExp(NAME_SUB.map(nameRx).join('|')), NAME_TOK_RX = new RegExp('^(' + NAME_TOK.map(nameRx).join('|') + ')$');
+function badName(raw) {
+  const s = String(raw || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[0@]/g, m => (m === '0' ? 'o' : 'a')).replace(/[1!|]/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/[5$]/g, 's').replace(/7/g, 't').replace(/8/g, 'b').replace(/ph/g, 'f');
+  let letters = s.replace(/[^a-z]/g, '');
+  for (const ok of NAME_OK) letters = letters.split(ok).join('_');
+  if (NAME_SUB_RX.test(letters)) return true;
+  return s.split(/[^a-z]+/).filter(Boolean).some(t => NAME_TOK_RX.test(t)) || NAME_TOK_RX.test(letters);
+}
+const cleanName = raw => { const v = String(raw == null ? '' : raw).replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14); return !v || badName(v) ? 'Player' : v; };
 const mpCode = () => Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('');
 function loadPeer() {
   return new Promise((res, rej) => {
@@ -1524,7 +1539,7 @@ function mpFail(type) {
 function mpSync() { if (ROOM.host && ROOM.t) ROOM.t.all({ t: 'room', players: ROOM.players, started: ROOM.started, deck: ROOM.deck }); mpRender(); }
 function mpCreate(name, deck) {
   mpClose();
-  Object.assign(ROOM, { on: true, host: true, code: mpCode(), id: 'host', name, deck, players: [{ id: 'host', name, status: 'lobby', ante: 1, blind: 0, best: 0 }], status: 'lobby' });
+  Object.assign(ROOM, { on: true, host: true, code: mpCode(), id: 'host', name, deck, players: [{ id: 'host', name: cleanName(name), status: 'lobby', ante: 1, blind: 0, best: 0 }], status: 'lobby' });
   ROOM.t = mpHost(ROOM.code, {
     ready: () => showLobby(),
     error: t => (t === 'taken' ? mpCreate(name, deck) : mpFail(t)),
@@ -1532,7 +1547,7 @@ function mpCreate(name, deck) {
       if (d.t === 'join') {
         if (ROOM.started) return ROOM.t.send(from, { t: 'no', why: 'That game has already started.' });
         if (ROOM.players.length >= 5) return ROOM.t.send(from, { t: 'no', why: 'That room is full (5 players).' });
-        if (!ROOM.players.find(p => p.id === from)) ROOM.players.push({ id: from, name: String(d.name || 'Player').slice(0, 14), status: 'lobby', ante: 1, blind: 0, best: 0 });
+        if (!ROOM.players.find(p => p.id === from)) ROOM.players.push({ id: from, name: cleanName(d.name), status: 'lobby', ante: 1, blind: 0, best: 0 });
         mpSync();
       } else if (d.t === 'upd' && d.p) {
         const p = ROOM.players.find(p => p.id === from); if (!p) return;
@@ -1550,7 +1565,7 @@ function mpJoin(name, code) {
   ROOM.t = mpClient(code, {
     ready: id => { ROOM.id = id; ROOM.t.send({ t: 'join', name }); setTimeout(() => { if (!got && ROOM.on && ROOM.code === code && !ROOM.started) mpFail('peer-unavailable'); }, 8000); },
     msg: d => {
-      if (d.t === 'room') { got = true; ROOM.players = d.players; ROOM.deck = d.deck; if (!ROOM.started && !d.started && d.players.some(p => p.id === ROOM.id)) showLobby(); mpRender(); }
+      if (d.t === 'room') { got = true; ROOM.players = (Array.isArray(d.players) ? d.players : []).slice(0, 5).map(p => Object.assign({}, p, { name: cleanName(p.name) })); ROOM.deck = d.deck; if (!ROOM.started && !d.started && d.players.some(p => p.id === ROOM.id)) showLobby(); mpRender(); }
       else if (d.t === 'start') { got = true; mpBegin(d.seed, d.deck); }
       else if (d.t === 'no') { got = true; mpClose(); showMP(d.why); }
     },
@@ -1598,7 +1613,7 @@ function showMP(err) {
   let deck = decks.includes(titleDeck) ? titleDeck : 'europe';
   showGen(`<h2>Multiplayer</h2><div class="sub">2 to 5 players. Everyone starts with the same deck and the same cards. Whoever gets furthest wins.</div>
     ${err ? `<div class="ecErr" style="margin-bottom:10px">${esc(err)}</div>` : ''}
-    <label class="lbl">Your name</label><input class="linkbox plain" id="mpName" maxlength="14" placeholder="Name" value="${esc(name)}" autocomplete="off">
+    <label class="lbl">Your name</label><input class="linkbox plain" id="mpName" maxlength="14" placeholder="Name" value="${esc(badName(name) ? '' : name)}" autocomplete="off">
     <div class="mpcols">
       <div class="mpcol"><h3>Host a room</h3><div class="seg" id="mpDecks">${decks.map(k => `<button data-k="${k}" class="${k === deck ? 'on' : ''}">${DECKS[k].name}</button>`).join('')}</div>
         <button class="btn gold" id="mpCreate" style="margin-top:12px">Create room</button></div>
@@ -1610,7 +1625,7 @@ function showMP(err) {
   const nm = () => { const v = $('#mpName').value.trim().slice(0, 14) || 'Player'; store.set('mpName', v); return v; };
   $('#gen').querySelectorAll('input').forEach(i => (i.onkeydown = e => e.stopPropagation()));
   $('#mpDecks').querySelectorAll('button').forEach(b => (b.onclick = () => { deck = b.dataset.k; $('#mpDecks').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }));
-  const go = fn => { const n = nm(); showGen('<h2>Connecting…</h2><div class="sub">Setting up the room.</div>', false); loadPeer().then(() => fn(n), () => mpFail('load')); };
+  const go = fn => { if (badName($('#mpName').value)) return showMP('That name isn’t allowed. Please pick a different one.'); const n = nm(); showGen('<h2>Connecting…</h2><div class="sub">Setting up the room.</div>', false); loadPeer().then(() => fn(n), () => mpFail('load')); };
   $('#mpCreate').onclick = () => go(n => mpCreate(n, deck));
   $('#mpJoin').onclick = () => { const c = $('#mpCodeIn').value.trim().toUpperCase(); if (!/^[A-Z]{5}$/.test(c)) return showMP('Room codes are 5 letters.'); go(n => mpJoin(n, c)); };
   $('#mpX').onclick = closeGen;
