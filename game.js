@@ -1005,13 +1005,11 @@ function loseRun() {
     ${runSummary(r)}
     <div class="btns" style="margin-top:18px">
       <button class="btn gold" id="gAgain">New ${DECKS[r.deck].name} run</button>
-      <button class="btn white" id="gChal">⚔️ Challenge a friend</button>
       <button class="btn white" id="gCopy">Copy result</button>
       <button class="btn ghost" id="gMenu">Main menu</button>
     </div>`, false);
   if (v && v.win) confetti();
   $('#gAgain').onclick = () => newRun(r.deck);
-  $('#gChal').onclick = () => copyChallenge(r);
   $('#gCopy').onclick = copyShare;
   $('#gMenu').onclick = showTitle;
   round = null;
@@ -1137,10 +1135,10 @@ function showCashout(lines, total, won) {
     <div>${lines.map(l => `<div class="cashrow"><span>${l[0]}</span><span>+$${l[1]}</span></div>`).join('')}
     <div class="cashrow" style="border:0;font-size:18px"><span><b>Total</b></span><span>+$${total}</span></div></div>
     <div class="btns" style="margin-top:16px">
-      ${won ? `<button class="btn gold" id="bEndless">Endless mode</button><button class="btn white" id="bChal2">⚔️ Challenge a friend</button><button class="btn white" id="bCopy2">Copy result</button><button class="btn ghost" id="bMenu2">Main menu</button>`
+      ${won ? `<button class="btn gold" id="bEndless">Endless mode</button><button class="btn white" id="bCopy2">Copy result</button><button class="btn ghost" id="bMenu2">Main menu</button>`
             : `<button class="btn gold" id="bToShop">Go to the Embassy →</button>`}
     </div>`;
-  if (won) { window._share = shareText(run, true); $('#bEndless').onclick = () => { run.endless = true; save({ inShop: true }); renderShop(); }; $('#bCopy2').onclick = copyShare; $('#bChal2').onclick = () => copyChallenge(run); $('#bMenu2').onclick = () => { store.del('save'); showTitle(); }; }
+  if (won) { window._share = shareText(run, true); $('#bEndless').onclick = () => { run.endless = true; save({ inShop: true }); renderShop(); }; $('#bCopy2').onclick = copyShare; $('#bMenu2').onclick = () => { store.del('save'); showTitle(); }; }
   else $('#bToShop').onclick = () => { sfx.cash(); renderShop(); };
   showOv('#ovShop');
   renderStats();
@@ -1352,13 +1350,11 @@ function showTitle() {
       <button class="btn ${saved ? 'white' : 'gold'}" id="tNew">New run</button>
       <button class="btn white" id="tDaily">Daily Expedition${dailyDone ? ' ✓' : ''}</button>
       <button class="btn white" id="tMP">Multiplayer</button>
-      ${store.get('last', null) ? '<button class="btn white" id="tChal" title="Get a code for your last run">⚔️ Challenge a friend</button>' : ''}
     </div>
     <div class="tlinks">
       <button class="chipbtn" id="tHow">How to play</button>
       <button class="chipbtn" id="tPass">Passport · ${pass.length}/${ATLAS.length}</button>
       <button class="chipbtn" id="tAch">Achievements</button>
-      <button class="chipbtn" id="tCode">Enter code</button>
       <button class="chipbtn" id="tSet">Settings</button>
     </div>
     <div class="tnote">Today’s expedition: <b>${DECKS[dailyDeck].name}</b>, same seed for everyone${dailyDone ? ` · you reached ${dailyDone.ante >= 9 ? 'the end 🏆' : 'ante ' + dailyDone.ante}` : ''}.</div>`;
@@ -1375,10 +1371,8 @@ function showTitle() {
   $('#tDaily').onclick = () => confirmAbandon(saved, () => { store.del('save'); newRun(dailyDeck, 'DAILY-' + today, true); });
   $('#tHow').onclick = () => showHow();
   $('#tMP').onclick = () => showMP();
-  if ($('#tChal')) $('#tChal').onclick = () => copyChallenge(store.get('last'));
   $('#tPass').onclick = () => showPassport();
   $('#tAch').onclick = () => showAch();
-  $('#tCode').onclick = enterCode;
   if (!deckUnlocked(titleDeck)) titleDeck = 'europe';
   $('#tSet').onclick = () => showSettings();
   showOv('#ovTitle');
