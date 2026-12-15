@@ -29,9 +29,13 @@ const DECKS = {
   asia: { name: 'Asia', desc: 'Giants, microstates and islands.', diff: 'Medium', col: 'var(--as)', f: c => c.cont.includes('Asia') },
   americas: { name: 'The Americas', desc: 'Small deck, long corridors, many islands.', diff: 'Hard', col: 'var(--na)', f: isAmericas },
   world: { name: 'Whole World', desc: 'All 197 countries. +2 hand size.', diff: 'Expert', col: 'var(--sa)', f: () => true },
-  islands: { name: 'Islands', desc: 'Every island nation. Starts with Island Hopper.', diff: 'Wild', col: 'var(--oc)', f: c => c.isl, unlock: 'Reach ante 4 in any deck' },
+  islands: { name: 'Islands', desc: 'Every island nation. Starts with Island Hopper.', diff: 'Wild', col: 'var(--oc)', f: c => c.isl },
 };
-const deckUnlocked = k => !DECKS[k].unlock || Object.values(store.get('best', {})).some(v => v >= 4);
+// each deck needs a different ante (reached in any deck) to unlock
+const DECK_NEED = { europe: 0, africa: 2, asia: 3, americas: 4, islands: 5, world: 6 };
+for (const k in DECKS) if (DECK_NEED[k]) DECKS[k].unlock = `Reach ante ${DECK_NEED[k]} in any deck`;
+const bestAnte = () => Math.max(0, ...Object.values(store.get('best', {})));
+const deckUnlocked = k => bestAnte() >= (DECK_NEED[k] || 0);
 const deckIds = key => SOVEREIGN.filter(id => DECKS[key].f(CARDS[id]));
 
 const HANDS = [
