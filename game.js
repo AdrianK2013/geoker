@@ -32,7 +32,7 @@ const DECKS = {
   islands: { name: 'Islands', desc: 'Every island nation. Starts with Island Hopper.', diff: 'Wild', col: 'var(--oc)', f: c => c.isl },
 };
 // each deck needs a different ante (reached in any deck) to unlock
-const DECK_NEED = { europe: 0, africa: 2, asia: 3, americas: 4, islands: 5, world: 6 };
+const DECK_NEED = { europe: 0, africa: 2, asia: 3, americas: 4, world: 5, islands: 6 };
 for (const k in DECKS) if (DECK_NEED[k]) DECKS[k].unlock = `Reach ante ${DECK_NEED[k]} in any deck`;
 const bestAnte = () => Math.max(0, ...Object.values(store.get('best', {})));
 const deckUnlocked = k => bestAnte() >= (DECK_NEED[k] || 0);
