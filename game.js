@@ -1282,7 +1282,13 @@ function showOv(id) {
 }
 function hideOv(id) { $(id).classList.remove('on'); }
 function hideAllOv() { document.querySelectorAll('#game .ov').forEach(o => o.classList.remove('on')); prevOv = null; }
-function showGen(html, closable = true) { $('#gen').innerHTML = html; $('#gen').dataset.closable = closable ? '1' : ''; showOv('#ovGen'); }
+function showGen(html, closable = true) {
+  $('#gen').innerHTML = (closable ? '<button class="xbtn" id="genX" aria-label="Close" title="Close"><svg viewBox="0 0 16 16"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>' : '') + html;
+  $('#gen').dataset.closable = closable ? '1' : '';
+  if (closable) $('#genX').onclick = closeGen;
+  $('#gen').scrollTop = 0;
+  showOv('#ovGen');
+}
 function closeGen() { $('#ovGen').classList.remove('on'); if (prevOv) { const p = prevOv; prevOv = null; $(p).classList.add('on'); } }
 function toast(msg) { const t = el('div', 'toast', esc(msg)); $('#toasts').appendChild(t); setTimeout(() => t.remove(), 2700); }
 
@@ -1407,14 +1413,11 @@ function showHow() {
       <div><b>Vouchers &amp; skips</b>Vouchers are permanent upgrades for the run. You can skip a small or big blind for a tag reward, but you miss that shop.</div>
     </div>
     <h3>Hands, best to worst</h3>${handTable()}
-    <div class="btns" style="margin-top:16px"><button class="btn gold" id="hOk">Got it</button></div>`);
-  $('#hOk').onclick = closeGen;
+`);
 }
 function showRunInfo() {
   if (!run) return;
-  showGen(`<h2>Hands</h2><div class="sub">Surveys from the Embassy level these up. Overseas cards count as two continents; Antarctica counts as all of them.</div>${handTable()}
-    <div class="btns" style="margin-top:16px"><button class="btn gold" id="riOk">Close</button></div>`);
-  $('#riOk').onclick = closeGen;
+  showGen(`<h2>Hands</h2><div class="sub">Surveys from the Embassy level these up. Overseas cards count as two continents; Antarctica counts as all of them.</div>${handTable()}`);
 }
 function showDeck(onPick) {
   if (!run) return;
@@ -1422,7 +1425,7 @@ function showDeck(onPick) {
   const groups = {};
   run.deckIds.forEach(id => { const k = CARDS[id].cont[0]; (groups[k] = groups[k] || []).push(id); });
   showGen(`<h2>${onPick ? 'Cede a country' : 'Your deck'}</h2><div class="sub">${onPick ? 'Click the country to remove. This can’t be undone.' : `${run.deckIds.length} countries${round ? ` · ${round.draw.length} still in the draw pile (faded ones are already drawn)` : ''}`}</div>
-    <div id="deckGrid"></div><div class="btns" style="margin-top:16px"><button class="btn white" id="dClose">${onPick ? 'Cancel' : 'Close'}</button></div>`);
+    <div id="deckGrid"></div>`);
   const g = $('#deckGrid');
   Object.keys(groups).sort().forEach(k => {
     g.appendChild(el('h3', '', `${k} · ${groups[k].length}`));
@@ -1435,7 +1438,6 @@ function showDeck(onPick) {
     });
     g.appendChild(row);
   });
-  $('#dClose').onclick = closeGen;
 }
 function showPassport() {
   const pass = new Set(store.get('passport', []));
@@ -1444,16 +1446,12 @@ function showPassport() {
   const order = [...CONT_KEYS, 'Overseas territories', 'Antarctica'];
   showGen(`<h2>Passport</h2><div class="sub">${pass.size} of ${ATLAS.length} stamped. Play a country in any run to stamp it.</div>
     ${order.filter(k => groups[k]).map(k => `<h3>${k} · ${groups[k].filter(c => pass.has(c.id)).length}/${groups[k].length}</h3>
-    <div class="stamps">${groups[k].sort((a, b) => a.name.localeCompare(b.name)).map(c => `<div class="stamp ${pass.has(c.id) ? 'got' : ''}" style="--cc:${ccOf(c)}"><svg viewBox="0 0 100 100"><path d="${c.path}"/></svg>${pass.has(c.id) ? esc(c.name) : '???'}</div>`).join('')}</div>`).join('')}
-    <div class="btns" style="margin-top:16px"><button class="btn gold" id="pOk">Close</button></div>`);
-  $('#pOk').onclick = closeGen;
+    <div class="stamps">${groups[k].sort((a, b) => a.name.localeCompare(b.name)).map(c => `<div class="stamp ${pass.has(c.id) ? 'got' : ''}" style="--cc:${ccOf(c)}"><svg viewBox="0 0 100 100"><path d="${c.path}"/></svg>${pass.has(c.id) ? esc(c.name) : '???'}</div>`).join('')}</div>`).join('')}`);
 }
 function showAch() {
   const got = new Set(store.get('ach', []));
   showGen(`<h2>Achievements</h2><div class="sub">${got.size} of ${ACH.length} earned.</div>
-    <div class="achgrid">${ACH.map(a => `<div class="ach ${got.has(a.id) ? 'got' : ''}"><span class="seal">${got.has(a.id) ? a.icon : '🔒'}</span><div><b>${a.name}</b><div>${a.desc}</div></div></div>`).join('')}</div>
-    <div class="btns" style="margin-top:16px"><button class="btn gold" id="aOk">Close</button></div>`);
-  $('#aOk').onclick = closeGen;
+    <div class="achgrid">${ACH.map(a => `<div class="ach ${got.has(a.id) ? 'got' : ''}"><span class="seal">${got.has(a.id) ? a.icon : '🔒'}</span><div><b>${a.name}</b><div>${a.desc}</div></div></div>`).join('')}</div>`);
 }
 function showSettings() {
   const row = (k, label, sub) => `<div class="setrow"><div><b>${label}</b><div>${sub}</div></div><button class="tog ${settings[k] ? 'on' : ''}" data-k="${k}" aria-label="${label}"></button></div>`;
@@ -1463,7 +1461,7 @@ function showSettings() {
     <div class="setrow"><div><b>Scoring speed</b><div>How fast hands are counted</div></div><div class="seg">${[1, 2, 4].map(s => `<button class="${settings.speed === s ? 'on' : ''}" data-sp="${s}">${s}×</button>`).join('')}</div></div>
     ${run ? `<div class="setrow"><div><b>Abandon run</b><div>Ends this run and returns to the main menu</div></div><button class="btn disc" id="sAb" style="min-width:0;padding:9px 16px;font-size:14px">Abandon</button></div>` : ''}
     <div class="credits">Country data: world-countries by Mohammed Le Doze (ODbL). Map: Natural Earth (public domain). Flags: flag-icons (MIT). Populations are rounded estimates.</div>
-    <div class="btns" style="margin-top:16px">${run ? '<button class="btn white" id="sHome">Main menu</button><button class="btn white" id="sHow">How to play</button><button class="btn white" id="sPass">Passport</button><button class="btn white" id="sAch">Achievements</button>' : ''}<button class="btn gold" id="sOk">Close</button></div>`);
+    <div class="btns" style="margin-top:16px">${run ? '<button class="btn white" id="sHome">Main menu</button><button class="btn white" id="sHow">How to play</button><button class="btn white" id="sPass">Passport</button><button class="btn white" id="sAch">Achievements</button>' : ''}</div>`);
   const root = $('#gen');
   root.querySelectorAll('.tog').forEach(t => t.onclick = () => { settings[t.dataset.k] = !settings[t.dataset.k]; store.set('settings', settings); t.classList.toggle('on'); if (round) { updateSel(); frame(true); } });
   root.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { settings.speed = +b.dataset.sp; store.set('settings', settings); root.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('on', x === b)); });
@@ -1474,7 +1472,6 @@ function showSettings() {
     $('#sPass').onclick = showPassport;
     $('#sAch').onclick = showAch;
   }
-  $('#sOk').onclick = closeGen;
 }
 
 // ===================== multiplayer rooms (peer-to-peer, host is the hub) =====================
@@ -1618,15 +1615,13 @@ function showMP(err) {
       <div class="mpcol"><h3>Join a room</h3><input class="linkbox" id="mpCodeIn" maxlength="5" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false">
         <button class="btn white" id="mpJoin" style="margin-top:12px">Join</button></div>
     </div>
-    <div class="credits">Starting a multiplayer game replaces any saved solo run. Players connect directly to the host, so the host needs to keep the game open.</div>
-    <div class="btns" style="margin-top:14px"><button class="btn ghost" id="mpX">Close</button></div>`);
+    <div class="credits">Starting a multiplayer game replaces any saved solo run. Players connect directly to the host, so the host needs to keep the game open.</div>`);
   const nm = () => { const v = $('#mpName').value.trim().slice(0, 14) || 'Player'; store.set('mpName', v); return v; };
   $('#gen').querySelectorAll('input').forEach(i => (i.onkeydown = e => e.stopPropagation()));
   $('#mpDecks').querySelectorAll('button').forEach(b => (b.onclick = () => { deck = b.dataset.k; $('#mpDecks').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }));
   const go = fn => { if (badName($('#mpName').value)) return showMP('That name isn’t allowed. Please pick a different one.'); const n = nm(); showGen('<h2>Connecting…</h2><div class="sub">Setting up the room.</div>', false); loadPeer().then(() => fn(n), () => mpFail('load')); };
   $('#mpCreate').onclick = () => go(n => mpCreate(n, deck));
   $('#mpJoin').onclick = () => { const c = $('#mpCodeIn').value.trim().toUpperCase(); if (!/^[A-Z]{5}$/.test(c)) return showMP('Room codes are 5 letters.'); go(n => mpJoin(n, c)); };
-  $('#mpX').onclick = closeGen;
 }
 function showLobby() {
   const n = ROOM.players.length;
