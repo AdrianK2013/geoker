@@ -110,3 +110,11 @@ The site and the Geoker artifact now match.
 The only messages I leave out are ones that have nothing to do with Geoker. If you ask about something unrelated in this chat, that part won't be saved.
 
 If you meant you'd rather I didn't save them, tell me and I'll stop.
+
+🔵 **You:** no I meant yo u don't add these regular messages right
+
+🟠 **Claude:** I do add them right now. Everything in this chat has been saved so far, including short ones like "did you push it to the site", "do it" and these questions about the chat log, because they're all about Geoker. The only messages I skip are ones about something completely different, like homework or a random question.
+
+If you'd rather keep the log to the real work (asking for changes, what I built, decisions), I can stop saving small talk and questions like these from now on.
+
+Should the chat log skip regular messages like these and only keep the actual Geoker work?
