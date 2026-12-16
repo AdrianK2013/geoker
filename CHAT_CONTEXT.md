@@ -102,3 +102,11 @@ Vercel says it's ready. Checking the live site has the new code:
 Done. The passport and settings icons are live on geoker.vercel.app. I pushed them to the geoker repo, Vercel finished deploying, and I checked that the live site is serving the new code. If your browser still shows the old buttons, refresh the page.
 
 The site and the Geoker artifact now match.
+
+🔵 **You:** you dot add these messages to chat context right?
+
+🟠 **Claude:** Yes. Every message in this chat, yours and mine, goes into CHAT_CONTEXT.md in the geoker repo, word for word. Your messages start with 🔵 and mine with 🟠. It saves after each reply, including this one, and it started with your first message here ("do you still remember our chat").
+
+The only messages I leave out are ones that have nothing to do with Geoker. If you ask about something unrelated in this chat, that part won't be saved.
+
+If you meant you'd rather I didn't save them, tell me and I'll stop.
