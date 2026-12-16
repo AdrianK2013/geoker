@@ -21,6 +21,7 @@
 
 ## Next steps
 - Push the passport icon change once the user approves.
+- Ask: should the Geoker artifact (claude.ai) also get the icon? It has not been changed.
 - Still on the wish list: every territory as a card, more visas, multiplayer rooms with codes, friend challenges as codes.
 
 ## Recent conversation
@@ -62,8 +63,18 @@ The main-menu Passport button is a pill-shaped chip, and there's a second Passpo
 
 Now a quick look at it in a browser to check it renders properly.
 
-The passport icon is ready: a small booklet with a globe on the cover. It's on the main-menu Passport button and on the Passport button in Settings during a run, drawn in the same line style as the game's other icons. The page loads with no errors, and the screenshot above shows it on the main menu.
+I've made the passport icon: a small booklet with a globe on the cover. It's on the main-menu Passport button, and also on the Passport button in Settings during a run. It uses the same line style as the game's other icons. I loaded the game in a browser and there were no errors; passport-button-preview.png shows how it looks on the main menu.
 
 It isn't live yet. Chat log saved.
 
 Want me to push the passport icon to the geoker repo so it goes live on geoker.vercel.app?
+
+**User:** did you add to artifact
+
+**Claude:** No. The Geoker artifact you have open is a separate copy, and I haven't changed it. So far the icon is only in my working copy of the repo. It isn't pushed to GitHub or live on geoker.vercel.app yet.
+
+You asked me to work from the GitHub repo and Vercel instead of artifacts, so I'd normally leave the artifact alone. If you want it to match, I can update it too.
+
+Chat log saved.
+
+Want me to push the passport icon to the geoker repo so it goes live on geoker.vercel.app? And should I update the Geoker artifact as well?
