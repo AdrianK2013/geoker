@@ -118,3 +118,9 @@ If you meant you'd rather I didn't save them, tell me and I'll stop.
 If you'd rather keep the log to the real work (asking for changes, what I built, decisions), I can stop saving small talk and questions like these from now on.
 
 Should the chat log skip regular messages like these and only keep the actual Geoker work?
+
+🔵 **You:** no I meant do you add these non project related messages
+
+🟠 **Claude:** No. Messages that aren't about the project don't go into the chat log. If you ask me something unrelated in this chat, like homework or a random question, that whole exchange is left out of CHAT_CONTEXT.md. If you switch to a different project, those messages go into that project's own repo instead.
+
+When a message could go either way, I save it so nothing important gets lost. That's why your questions about the chat log itself are in there.
