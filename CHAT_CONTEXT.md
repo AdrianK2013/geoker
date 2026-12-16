@@ -92,3 +92,13 @@ Want me to push the passport and settings icons to the geoker repo so they go li
 I've been waiting for your OK because you asked me to check before changing your projects. Once you say yes, I'll push the icons to the geoker repo, wait for Vercel to finish deploying, and check that they show up on the live site.
 
 Want me to push the passport and settings icons to the geoker repo so they go live on geoker.vercel.app?
+
+🔵 **You:** do it
+
+🟠 **Claude:** Pushing the icons now, then I'll check the live site.
+
+Vercel says it's ready. Checking the live site has the new code:
+
+Done. The passport and settings icons are live on geoker.vercel.app. I pushed them to the geoker repo, Vercel finished deploying, and I checked that the live site is serving the new code. If your browser still shows the old buttons, refresh the page.
+
+The site and the Geoker artifact now match.
