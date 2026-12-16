@@ -60,3 +60,17 @@ The in-game Menu button already had a gear-style icon, but the Settings button o
 Neither icon is live yet, and the Geoker artifact hasn't changed.
 
 Want me to push the passport and settings icons to the geoker repo so they go live on geoker.vercel.app, update the Geoker artifact to match, and set Vercel to skip redeploying when only the chat log changes?
+
+🔵 **You:** remember in memory to always update to artifact
+
+🟠 **Claude:** The artifact matches the repo exactly, so I'll swap in the two changed files.
+
+Now saving the chat log.
+
+I've saved it: from now on, every change I make to a project also goes into that project's artifact.
+
+I've also applied that just now. The Geoker artifact you have open now has the passport and settings icons, so reload it to see them.
+
+They're not on geoker.vercel.app yet.
+
+Want me to push the passport and settings icons to the geoker repo so they go live on geoker.vercel.app?
