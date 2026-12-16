@@ -74,3 +74,13 @@ I've also applied that just now. The Geoker artifact you have open now has the p
 They're not on geoker.vercel.app yet.
 
 Want me to push the passport and settings icons to the geoker repo so they go live on geoker.vercel.app?
+
+🔵 **You:** make passport icon actually passport icon
+
+🟠 **Claude:** That reads as a passport now: a dark cover with a globe, a spine and title lines. Updating the artifact:
+
+I've redrawn the passport icon to look like a real passport: a solid dark cover with the globe emblem, a spine down the left side and title lines under the globe. passport-icon-preview.png shows it close up. I've updated the Geoker artifact, so reload it to see the new icon.
+
+The icons still aren't on geoker.vercel.app.
+
+Want me to push the passport and settings icons to the geoker repo so they go live on geoker.vercel.app?
