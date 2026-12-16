@@ -124,3 +124,23 @@ Should the chat log skip regular messages like these and only keep the actual Ge
 🟠 **Claude:** No. Messages that aren't about the project don't go into the chat log. If you ask me something unrelated in this chat, like homework or a random question, that whole exchange is left out of CHAT_CONTEXT.md. If you switch to a different project, those messages go into that project's own repo instead.
 
 When a message could go either way, I save it so nothing important gets lost. That's why your questions about the chat log itself are in there.
+
+🔵 **You:** why is there non European countries in the visas in Europe only orcountries that don't belong to the starting dck
+
+🟠 **Claude:** I'll look at how the game picks the countries offered on visas.
+
+The game is doing that on purpose. The way visas are set up doesn't fit the Europe deck, though.
+
+A visa can only offer a country that isn't in your deck yet. The Europe deck starts with all 50 European countries, so there's no European country left to offer, and every visa ends up coming from outside Europe:
+
+- About half the time it's a country that borders your deck, like Morocco, Iran, China or Armenia.
+- Some of the time it's a big, well-connected country from anywhere in the world.
+- The rest of the time it's a completely random country or territory from anywhere. That's where the really out-of-place ones come from.
+
+Here are a few ways I could fix it:
+
+1. **Copies of your own countries.** Visas give you an extra copy of a country already in your deck, like adding cards in Balatro. Everything stays European. This is the biggest change, because the game currently assumes each country appears once.
+2. **Stay close to home.** Visas only offer European territories (Gibraltar, Faroe Islands, Svalbard, Canary Islands, Jersey and so on) and countries that border Europe. No more random far-away countries.
+3. **Keep how it works, but explain it.** Label visas as countries from abroad, so it's clear they come from outside your deck.
+
+Which way do you want visas to work?
