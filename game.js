@@ -1359,9 +1359,9 @@ function showTitle() {
     </div>
     <div class="tlinks">
       <button class="chipbtn" id="tHow">How to play</button>
-      <button class="chipbtn" id="tPass">Passport · ${pass.length}/${ATLAS.length}</button>
+      <button class="chipbtn" id="tPass">${PASS_ICON}Passport · ${pass.length}/${ATLAS.length}</button>
       <button class="chipbtn" id="tAch">Achievements</button>
-      <button class="chipbtn" id="tSet">Settings</button>
+      <button class="chipbtn" id="tSet">${SET_ICON}Settings</button>
     </div>
     <div class="tnote">Today’s expedition: <b>${DECKS[dailyDeck].name}</b>, same seed for everyone${dailyDone ? ` · you reached ${dailyDone.ante >= 9 ? 'the end 🏆' : 'ante ' + dailyDone.ante}` : ''}.</div>`;
   document.querySelectorAll('#tpanel .deck').forEach(d => {
@@ -1439,6 +1439,8 @@ function showDeck(onPick) {
     g.appendChild(row);
   });
 }
+const PASS_ICON = '<svg class="pico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y=".8" width="11" height="14.4" rx="1.6" fill="currentColor" stroke="none"/><path d="M4.3 1v14" stroke="#fff" stroke-opacity=".35" stroke-width=".9"/><g stroke="#fff" stroke-width=".95" fill="none"><circle cx="8.6" cy="6.6" r="2.8"/><path d="M5.8 6.6h5.6M8.6 3.8c-1.3 1.5-1.3 4.1 0 5.6M8.6 3.8c1.3 1.5 1.3 4.1 0 5.6"/><path d="M6.4 11.6h4.4M7.1 13.1h3" stroke-width=".85"/></g></svg>';
+const SET_ICON = '<svg class="pico" viewBox="0 0 16 16" aria-hidden="true"><path d="M12.81 6.30 14.50 6.88 14.50 9.12 12.81 9.70 12.60 10.20 13.39 11.81 11.81 13.39 10.20 12.60 9.70 12.81 9.12 14.50 6.88 14.50 6.30 12.81 5.80 12.60 4.19 13.39 2.61 11.81 3.40 10.20 3.19 9.70 1.50 9.12 1.50 6.88 3.19 6.30 3.40 5.80 2.61 4.19 4.19 2.61 5.80 3.40 6.30 3.19 6.88 1.50 9.12 1.50 9.70 3.19 10.20 3.40 11.81 2.61 13.39 4.19 12.60 5.80Z"/><circle cx="8" cy="8" r="2.2"/></svg>';
 function showPassport() {
   const pass = new Set(store.get('passport', []));
   const groups = {};
@@ -1461,7 +1463,7 @@ function showSettings() {
     <div class="setrow"><div><b>Scoring speed</b><div>How fast hands are counted</div></div><div class="seg">${[1, 2, 4].map(s => `<button class="${settings.speed === s ? 'on' : ''}" data-sp="${s}">${s}×</button>`).join('')}</div></div>
     ${run ? `<div class="setrow"><div><b>Abandon run</b><div>Ends this run and returns to the main menu</div></div><button class="btn disc" id="sAb" style="min-width:0;padding:9px 16px;font-size:14px">Abandon</button></div>` : ''}
     <div class="credits">Country data: world-countries by Mohammed Le Doze (ODbL). Map: Natural Earth (public domain). Flags: flag-icons (MIT). Populations are rounded estimates.</div>
-    <div class="btns" style="margin-top:16px">${run ? '<button class="btn white" id="sHome">Main menu</button><button class="btn white" id="sHow">How to play</button><button class="btn white" id="sPass">Passport</button><button class="btn white" id="sAch">Achievements</button>' : ''}</div>`);
+    <div class="btns" style="margin-top:16px">${run ? '<button class="btn white" id="sHome">Main menu</button><button class="btn white" id="sHow">How to play</button><button class="btn white" id="sPass">' + PASS_ICON + 'Passport</button><button class="btn white" id="sAch">Achievements</button>' : ''}</div>`);
   const root = $('#gen');
   root.querySelectorAll('.tog').forEach(t => t.onclick = () => { settings[t.dataset.k] = !settings[t.dataset.k]; store.set('settings', settings); t.classList.toggle('on'); if (round) { updateSel(); frame(true); } });
   root.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { settings.speed = +b.dataset.sp; store.set('settings', settings); root.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('on', x === b)); });
